@@ -9,6 +9,8 @@ import {
 } from "../utils/add-deps";
 
 export function processEnvDeps(vfs: VirtualFileSystem, config: ProjectConfig): void {
+  // Void validates its own env.ts schema through void/env.
+  if (config.frontend.includes("void")) return;
   addPackageDependency({ vfs, packagePath: "package.json", devDependencies: ["varlock"] });
   for (const app of ["web", "server", "native"]) {
     const dependencies: AvailableDependencies[] = ["varlock"];
