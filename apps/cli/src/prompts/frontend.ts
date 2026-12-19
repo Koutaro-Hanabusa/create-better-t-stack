@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG } from "../constants";
 import type { Backend, Frontend, Auth } from "../types";
-import { isFrontendAllowedWithBackend } from "../utils/compatibility-rules";
+import { isFrontendAllowedWithBackend, isWebFrontend } from "../utils/compatibility-rules";
 import { isFirstPrompt } from "../utils/context";
 import { UserCancelledError } from "../utils/errors";
 import {
@@ -13,18 +13,6 @@ import {
   setIsFirstPrompt,
 } from "./navigable";
 
-const WEB_FRONTEND_VALUES: readonly Frontend[] = [
-  "tanstack-router",
-  "react-router",
-  "next",
-  "nuxt",
-  "svelte",
-  "solid",
-  "astro",
-  "tanstack-start",
-  "void",
-];
-
 export async function getFrontendChoice(
   frontendOptions?: Frontend[],
   backend?: Backend,
@@ -33,7 +21,7 @@ export async function getFrontendChoice(
 ): Promise<Frontend[] | symbol> {
   if (frontendOptions !== undefined) return frontendOptions;
 
-  const previousWeb = previousValue?.find((f) => WEB_FRONTEND_VALUES.includes(f));
+  const previousWeb = previousValue?.find((f) => isWebFrontend(f));
   const previousNative = previousValue?.find((f) => f.startsWith("native-"));
 
   while (true) {
