@@ -1,4 +1,6 @@
-import { DEFAULT_CONFIG } from "../constants";
+import { VOID_FIXED_OPTIONS } from "@better-t-stack/types";
+
+import { getDefaultConfigFor } from "../constants";
 import { withDbSetupMode } from "../helpers/core/db-setup-options";
 import type {
   Addons,
@@ -66,6 +68,7 @@ export async function gatherConfig(
   options: { skipCompatibilityChecks?: boolean; manualDb?: boolean } = {},
 ) {
   if (isSilent()) {
+    const DEFAULT_CONFIG = getDefaultConfigFor(flags.frontend);
     return {
       projectName,
       projectDir,
@@ -91,21 +94,41 @@ export async function gatherConfig(
     };
   }
 
+  // A Void frontend fixes these answers, so their prompts return without asking.
+  const fixed = <K extends keyof typeof VOID_FIXED_OPTIONS>(
+    frontend: Frontend[] | undefined,
+    key: K,
+  ) => flags[key] ?? (frontend?.includes("void") ? VOID_FIXED_OPTIONS[key] : undefined);
+
   const result = await navigableGroup<PromptGroupResults>(
     {
       frontend: ({ previousAnswer }) =>
         getFrontendChoice(flags.frontend, flags.backend, flags.auth, previousAnswer),
       backend: ({ results, previousAnswer }) =>
-        getBackendFrameworkChoice(flags.backend, results.frontend, previousAnswer),
+        getBackendFrameworkChoice(
+          fixed(results.frontend, "backend"),
+          results.frontend,
+          previousAnswer,
+        ),
       runtime: ({ results, previousAnswer }) =>
-        getRuntimeChoice(flags.runtime, results.backend, previousAnswer),
+        getRuntimeChoice(fixed(results.frontend, "runtime"), results.backend, previousAnswer),
       api: ({ results, previousAnswer }) =>
-        getApiChoice(flags.api, results.frontend, results.backend, previousAnswer) as Promise<API>,
+        getApiChoice(
+          fixed(results.frontend, "api"),
+          results.frontend,
+          results.backend,
+          previousAnswer,
+        ) as Promise<API>,
       database: ({ results, previousAnswer }) =>
-        getDatabaseChoice(flags.database, results.backend, results.runtime, previousAnswer),
+        getDatabaseChoice(
+          fixed(results.frontend, "database"),
+          results.backend,
+          results.runtime,
+          previousAnswer,
+        ),
       orm: ({ results, previousAnswer }) =>
         getORMChoice(
-          flags.orm,
+          fixed(results.frontend, "orm"),
           results.database !== "none",
           results.database,
           results.backend,
@@ -115,17 +138,22 @@ export async function gatherConfig(
       dbSetup: ({ results, previousAnswer }) =>
         getDBSetupChoice(
           results.database ?? "none",
-          flags.dbSetup,
+          fixed(results.frontend, "dbSetup"),
           results.orm,
           results.backend,
           results.runtime,
           previousAnswer,
         ),
       auth: ({ results, previousAnswer }) =>
-        getAuthChoice(flags.auth, results.backend, results.frontend, previousAnswer),
+        getAuthChoice(
+          fixed(results.frontend, "auth"),
+          results.backend,
+          results.frontend,
+          previousAnswer,
+        ),
       payments: ({ results, previousAnswer }) =>
         getPaymentsChoice(
-          flags.payments,
+          fixed(results.frontend, "payments"),
           results.auth,
           results.backend,
           results.frontend,
@@ -142,7 +170,7 @@ export async function gatherConfig(
         ),
       examples: ({ results, previousAnswer }) =>
         getExamplesChoice(
-          flags.examples,
+          flags.examples ?? (results.frontend?.includes("void") ? [] : undefined),
           results.database,
           results.frontend,
           results.backend,
@@ -151,7 +179,7 @@ export async function gatherConfig(
         ) as Promise<Examples[]>,
       webDeploy: ({ results, previousAnswer }) =>
         getDeploymentChoice(
-          flags.webDeploy,
+          fixed(results.frontend, "webDeploy"),
           results.runtime,
           results.backend,
           results.frontend,
@@ -163,7 +191,7 @@ export async function gatherConfig(
         ),
       serverDeploy: ({ results, previousAnswer }) =>
         getServerDeploymentChoice(
-          flags.serverDeploy,
+          fixed(results.frontend, "serverDeploy"),
           results.runtime,
           results.backend,
           results.webDeploy,

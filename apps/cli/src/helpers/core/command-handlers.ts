@@ -5,7 +5,7 @@ import { intro, log, outro } from "@clack/prompts";
 import { Result, UnhandledException } from "better-result";
 import pc from "picocolors";
 
-import { getDefaultConfig } from "../../constants";
+import { getDefaultConfig, getDefaultConfigFor } from "../../constants";
 import { gatherConfig } from "../../prompts/config-prompts";
 import { getProjectName } from "../../prompts/project-name";
 import type { AnalyticsMode, CreateInput, DirectoryConflict, ProjectConfig } from "../../types";
@@ -336,7 +336,7 @@ async function createProjectHandlerInternal(
       const flagConfig = flagConfigResult.value;
 
       config = {
-        ...getDefaultConfig(),
+        ...getDefaultConfigFor(flagConfig.frontend),
         ...flagConfig,
         projectName: finalBaseName,
         projectDir: finalResolvedPath,
