@@ -53,7 +53,7 @@ export const DEFAULT_CONFIG = getDefaultConfig();
 export function getDefaultConfigFor(frontend?: readonly Frontend[]) {
   const defaults = getDefaultConfig();
   if (!frontend?.includes("void")) return defaults;
-  return { ...defaults, ...VOID_FIXED_OPTIONS, addons: [...VOID_DEFAULT_ADDONS], examples: [] };
+  return { ...defaults, ...VOID_FIXED_OPTIONS, addons: [...VOID_DEFAULT_ADDONS] };
 }
 
 export { desktopWebFrontends } from "@better-t-stack/types";
