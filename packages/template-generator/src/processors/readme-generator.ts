@@ -3,6 +3,7 @@ import {
   isAlchemyDeployTarget,
   usesAlchemyManagedDatabase,
   usesTursoDevServer,
+  webFrontends,
   type ProjectConfig,
 } from "@better-t-stack/types";
 
@@ -136,18 +137,13 @@ function hasNativeFrontend(frontend: ProjectConfig["frontend"]): boolean {
 }
 
 function hasWebFrontend(frontend: ProjectConfig["frontend"]): boolean {
+  return frontend.some((value) => webFrontends.some((web) => web === value));
+}
+
+// React web apps share packages/ui.
+function hasReactWebFrontend(frontend: ProjectConfig["frontend"]): boolean {
   return frontend.some((value) =>
-    [
-      "tanstack-router",
-      "react-router",
-      "tanstack-start",
-      "next",
-      "svelte",
-      "nuxt",
-      "solid",
-      "astro",
-      "void",
-    ].includes(value),
+    ["tanstack-router", "react-router", "tanstack-start", "next", "void"].includes(value),
   );
 }
 
@@ -181,9 +177,7 @@ function generateReadmeContent(options: ProjectConfig): string {
   const isConvex = backend === "convex";
   const hasReactRouter = frontend.includes("react-router");
   const hasNative = hasNativeFrontend(frontend);
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next", "void"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const hasSvelte = frontend.includes("svelte");
   const hasAstro = frontend.includes("astro");
   const packageManagerRunCmd = `${packageManager} run`;
@@ -439,9 +433,7 @@ function generateProjectStructure(config: ProjectConfig): string {
   const structure: string[] = [`${projectName}/`, "├── apps/"];
   const hasAppWebFrontend = hasWebFrontend(frontend);
   const isBackendSelf = backend === "self";
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next", "void"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const hasNative = hasNativeFrontend(frontend);
   const hasDbPackage = !isConvex && database !== "none" && orm !== "none";
 
@@ -532,9 +524,7 @@ function generateFeaturesList(
   const isConvex = backend === "convex";
   const hasNative = hasNativeFrontend(frontend);
   const hasAppWebFrontend = hasWebFrontend(frontend);
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next", "void"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const usesTailwind = hasAppWebFrontend || frontend.includes("native-uniwind");
 
   const features = ["- **TypeScript** - For type safety and improved developer experience"];
