@@ -333,6 +333,22 @@ const buildSamples: BuildSample[] = [
     },
   },
   {
+    name: "void-vite-plus",
+    config: {
+      ...baseConfig,
+      frontend: ["void"],
+      backend: "self",
+      runtime: "none",
+      database: "none",
+      orm: "none",
+      api: "none",
+      auth: "none",
+      payments: "none",
+      addons: ["vite-plus"],
+      examples: [],
+    },
+  },
+  {
     name: "tanstack-start-self-auth-evlog",
     config: {
       ...baseConfig,

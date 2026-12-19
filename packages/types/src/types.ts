@@ -66,10 +66,11 @@ export type WebFrontend = Extract<
   | "svelte"
   | "solid"
   | "astro"
+  | "void"
   | "none"
 >;
 
-export type DesktopWebFrontend = Exclude<WebFrontend, "none" | "solid">;
+export type DesktopWebFrontend = Exclude<WebFrontend, "none" | "solid" | "void">;
 
 export type NativeFrontend = Extract<
   Frontend,

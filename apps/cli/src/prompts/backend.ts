@@ -1,17 +1,9 @@
+import { FULLSTACK_FRONTENDS } from "@better-t-stack/types";
+
 import { DEFAULT_CONFIG } from "../constants";
 import type { Backend, Frontend } from "../types";
 import { UserCancelledError } from "../utils/errors";
 import { isCancel, navigableSelect, preferValidInitial } from "./navigable";
-
-// Frontends that support backend="self" (fullstack mode with built-in server routes)
-const FULLSTACK_FRONTENDS: readonly Frontend[] = [
-  "next",
-  "tanstack-start",
-  "nuxt",
-  "svelte",
-  "solid",
-  "astro",
-] as const;
 
 export async function getBackendFrameworkChoice(
   backendFramework?: Backend,
@@ -21,7 +13,9 @@ export async function getBackendFrameworkChoice(
   if (backendFramework !== undefined) return backendFramework;
 
   const hasIncompatibleFrontend = frontends?.some((f) => f === "solid" || f === "astro");
-  const hasFullstackFrontend = frontends?.some((f) => FULLSTACK_FRONTENDS.includes(f));
+  const hasFullstackFrontend = frontends?.some((f) =>
+    FULLSTACK_FRONTENDS.some((frontend) => frontend === f),
+  );
 
   const backendOptions: Array<{
     value: Backend;

@@ -1,6 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { VOID_DEFAULT_ADDONS, VOID_FIXED_OPTIONS } from "@better-t-stack/types";
+
+import type { Frontend } from "./types";
 import { getUserPkgManager } from "./utils/get-package-manager";
 
 // Re-export from template-generator (single source of truth)
@@ -45,6 +48,13 @@ export function getDefaultConfig() {
 }
 
 export const DEFAULT_CONFIG = getDefaultConfig();
+
+// Void fixes most of the stack and runs on Vite+, so its defaults replace the generic ones.
+export function getDefaultConfigFor(frontend?: readonly Frontend[]) {
+  const defaults = getDefaultConfig();
+  if (!frontend?.includes("void")) return defaults;
+  return { ...defaults, ...VOID_FIXED_OPTIONS, addons: [...VOID_DEFAULT_ADDONS] };
+}
 
 export { desktopWebFrontends } from "@better-t-stack/types";
 

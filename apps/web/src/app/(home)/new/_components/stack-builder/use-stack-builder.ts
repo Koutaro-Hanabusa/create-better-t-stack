@@ -1,3 +1,4 @@
+import { VOID_DEFAULT_ADDONS } from "@better-t-stack/types";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -90,8 +91,15 @@ export function getTechSelectionUpdate(
     !canRemoveSelection(effectiveStack, "webFrontend")
   )
     return {};
-  if (choice.webFrontend)
-    return { webFrontend: toggleSingle(effectiveStack.webFrontend, choice.webFrontend[0]) };
+  if (choice.webFrontend) {
+    const webFrontend = toggleSingle(effectiveStack.webFrontend, choice.webFrontend[0]);
+    if (!webFrontend.includes("void")) return { webFrontend };
+    // Void's own scaffold runs on Vite+; sanitizeAddons drops the task runner it replaces.
+    return {
+      webFrontend,
+      addons: sanitizeAddons([...effectiveStack.addons, ...VOID_DEFAULT_ADDONS]).sort(),
+    };
+  }
   if (choice.nativeFrontend)
     return {
       nativeFrontend: toggleSingle(effectiveStack.nativeFrontend, choice.nativeFrontend[0]),

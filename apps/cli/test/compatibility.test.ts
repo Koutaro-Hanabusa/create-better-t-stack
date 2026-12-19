@@ -35,6 +35,21 @@ const invalidStacks = [
     error: /tRPC API is not supported/,
   })),
   {
+    name: "void-separate-backend",
+    options: { frontend: ["void"] },
+    error: /Void frontend manages its own backend/,
+  },
+  {
+    name: "void-database",
+    options: { frontend: ["void"], backend: "self", runtime: "none", api: "none" },
+    error: /Void frontend manages its own database/,
+  },
+  {
+    name: "void-native",
+    options: { frontend: ["void", "native-uniwind"], backend: "self", runtime: "none" },
+    error: /Void frontend cannot be combined with a native frontend/,
+  },
+  {
     name: "multiple-web",
     options: { frontend: ["next", "svelte"] },
     error: /multiple web frameworks/,

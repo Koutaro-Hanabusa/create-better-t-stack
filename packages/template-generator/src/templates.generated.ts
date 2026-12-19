@@ -33763,6 +33763,167 @@ export default defineConfig({
 {{/if}}
 });
 `],
+  ["frontend/void/_gitignore", `node_modules
+dist
+.void
+.wrangler
+.cloudflare
+.void-wrangler.jsonc
+.env
+.env.*
+*.tsbuildinfo
+.DS_Store
+`],
+  ["frontend/void/package.json.hbs", `{
+  "name": "web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "serve": "vite preview",
+    "check-types": "void prepare && tsc --noEmit",
+    "deploy": "void deploy",
+    "postinstall": "void prepare"
+  },
+  "dependencies": {
+    "@{{projectName}}/ui": "{{#if (eq packageManager "npm")}}*{{else}}workspace:*{{/if}}",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@void/react": "^1.18.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "void": "^1.18.1"
+  }
+}
+`],
+  ["frontend/void/pages/index.tsx.hbs", `import { useEffect, useState } from "react";
+import { fetch } from "void/client";
+
+const TITLE_TEXT = \`
+ ██████╗ ███████╗████████╗████████╗███████╗██████╗
+ ██╔══██╗██╔════╝╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗
+ ██████╔╝█████╗     ██║      ██║   █████╗  ██████╔╝
+ ██╔══██╗██╔══╝     ██║      ██║   ██╔══╝  ██╔══██╗
+ ██████╔╝███████╗   ██║      ██║   ███████╗██║  ██║
+ ╚═════╝ ╚══════╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝
+
+ ████████╗    ███████╗████████╗ █████╗  ██████╗██╗  ██╗
+ ╚══██╔══╝    ██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
+    ██║       ███████╗   ██║   ███████║██║     █████╔╝
+    ██║       ╚════██║   ██║   ██╔══██║██║     ██╔═██╗
+    ██║       ███████║   ██║   ██║  ██║╚██████╗██║  ██╗
+    ╚═╝       ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
+ \`;
+
+export default function HomePage() {
+  const [status, setStatus] = useState<"checking" | "connected" | "error">("checking");
+
+  useEffect(() => {
+    // Typed fetch checks the path and infers the response from routes/api/health.ts.
+    fetch("/api/health")
+      .then((data) => setStatus(data.status === "OK" ? "connected" : "error"))
+      .catch(() => setStatus("error"));
+  }, []);
+
+  return (
+    <div className="container mx-auto max-w-3xl px-4 py-2">
+      <pre className="overflow-x-auto font-mono text-sm">{TITLE_TEXT}</pre>
+      <div className="grid gap-6">
+        <section className="rounded-lg border p-4">
+          <h2 className="mb-2 font-medium">API Status</h2>
+          <div className="flex items-center gap-2">
+            <div
+              className={\`h-2 w-2 rounded-full \${status === "connected" ? "bg-green-500" : status === "checking" ? "bg-orange-400" : "bg-red-500"}\`}
+            />
+            <span className="text-muted-foreground text-sm">
+              {status === "checking" ? "Checking..." : status === "connected" ? "Connected" : "Error"}
+            </span>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+`],
+  ["frontend/void/pages/layout.tsx.hbs", `import { Link } from "@void/react";
+import type { ReactNode } from "react";
+
+import "../src/index.css";
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid h-svh grid-rows-[auto_1fr]">
+      <div>
+        <nav className="flex gap-4 px-2 py-1 text-lg">
+          <Link href="/">Home</Link>
+        </nav>
+        <hr />
+      </div>
+      <main>{children}</main>
+    </div>
+  );
+}
+`],
+  ["frontend/void/routes/api/health.ts.hbs", `import { defineHandler } from "void";
+
+export const GET = defineHandler(() => ({ status: "OK" }));
+`],
+  ["frontend/void/src/index.css.hbs", `@import '@{{projectName}}/ui/globals.css';
+`],
+  ["frontend/void/tsconfig.json.hbs", `{
+  "extends": "./.void/tsconfig.json",
+  "include": ["src", "pages", "routes"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "void/env"],
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  }
+}
+`],
+  ["frontend/void/vite.config.ts.hbs", `import tailwindcss from "@tailwindcss/vite";
+import { voidReact } from "@void/react/plugin";
+import { voidPlugin } from "void";
+import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
+
+export default defineConfig({
+  server: {
+    port: 3001,
+  },
+  plugins: [voidPlugin(), voidReact(), tailwindcss()],
+});
+`],
+  ["frontend/void/void.config.ts.hbs", `import { defineConfig } from "void/config";
+
+export default defineConfig({
+  routing: {
+    typedRoutes: true,
+  },
+  head: {
+    title: "{{projectName}}",
+    htmlAttrs: { lang: "en", class: "dark" },
+    meta: [
+      { charset: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+    ],
+  },
+});
+`],
   ["packages/config/package.json.hbs", `{
   "name": "@{{projectName}}/config",
   "version": "0.0.0",
@@ -35799,4 +35960,4 @@ export default function Success() {
 `]
 ]);
 
-export const TEMPLATE_COUNT = 531;
+export const TEMPLATE_COUNT = 540;

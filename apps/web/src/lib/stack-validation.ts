@@ -5,6 +5,7 @@ import {
   supportsDatabaseSetupRuntime,
   supportsServerDeployRuntime,
   supportsPaymentsAuth,
+  VOID_FIXED_OPTIONS,
 } from "@better-t-stack/types";
 import { ProjectNameSchema } from "@better-t-stack/types";
 import {
@@ -90,6 +91,9 @@ function getAddonIssue(stack: StackState, addon: StackState["addons"][number]) {
   return result.isCompatible ? null : (result.reason ?? "Incompatible addon");
 }
 
+const VOID_STACK = { ...VOID_FIXED_OPTIONS, backend: "self-void" } as const;
+const VOID_UNSUPPORTED = ["nativeFrontend", "examples"] as const;
+
 export const getCategoryDisplayName = (categoryKey: string): string => {
   const result = categoryKey.replace(/([A-Z])/g, " $1");
   return result.charAt(0).toUpperCase() + result.slice(1);
@@ -117,6 +121,32 @@ export const analyzeStackCompatibility = (stack: StackState): CompatibilityResul
 
   for (const cat of CATEGORY_ORDER) {
     notes[cat] = { notes: [], hasIssue: false };
+  }
+
+  if (nextStack.webFrontend.includes("void")) {
+    for (const [key, value] of Object.entries(VOID_STACK)) {
+      if (nextStack[key as keyof typeof VOID_STACK] === value) continue;
+      Object.assign(nextStack, { [key]: value });
+      changed = true;
+      changes.push({
+        category: "webFrontend",
+        message: `${getCategoryDisplayName(key)} set to '${value}' (managed by Void)`,
+      });
+    }
+    for (const key of VOID_UNSUPPORTED) {
+      if (nextStack[key].every((value) => value === "none")) continue;
+      nextStack[key] = ["none"];
+      changed = true;
+      changes.push({
+        category: "webFrontend",
+        message: `${getCategoryDisplayName(key)} cleared (not supported with Void yet)`,
+      });
+    }
+  } else if (nextStack.backend === "self-void") {
+    // Leaving Void resets its backend instead of forcing the Void frontend back.
+    nextStack.backend = DEFAULT_STACK.backend;
+    changed = true;
+    changes.push({ category: "backend", message: "Backend reset (Void fullstack requires Void)" });
   }
 
   for (const key of getBackendDisabledOptions(getStackBackend(nextStack.backend))) {
@@ -487,6 +517,16 @@ export const getDisabledReason = (
   category: keyof typeof TECH_OPTIONS,
   optionId: string,
 ): string | null => {
+  if (currentStack.webFrontend.includes("void")) {
+    const fixed = VOID_STACK[category as keyof typeof VOID_STACK];
+    if (fixed !== undefined && optionId !== fixed) {
+      return `Void manages its own ${getCategoryDisplayName(category).toLowerCase()}`;
+    }
+    if (VOID_UNSUPPORTED.some((key) => key === category) && optionId !== "none") {
+      return "Not supported with Void yet";
+    }
+  }
+
   if (currentStack.backend === "convex") {
     if (
       getBackendDisabledOptions("convex").some((key) => key === category) &&
@@ -542,7 +582,8 @@ export const getDisabledReason = (
     if (
       category === "webFrontend" &&
       isStackOption("webFrontend", optionId) &&
-      optionId !== fullstackFrontend
+      optionId !== fullstackFrontend &&
+      fullstackFrontend !== "void"
     )
       return `${name} fullstack requires ${name} frontend`;
     if (category === "serverDeploy" && optionId !== "none")

@@ -292,7 +292,8 @@ const clients = {
   "native-bare": ["expo", "Expo"],
   "native-uniwind": ["expo-uniwind", "Expo with Uniwind"],
   "native-unistyles": ["expo-unistyles", "Expo with Unistyles"],
-} as const satisfies Record<Exclude<Frontend, "none">, [string, string]>;
+  // Void fixes the backend, API and deployment, so it has no place in these combinations.
+} as const satisfies Record<Exclude<Frontend, "none" | "void">, [string, string]>;
 
 const servers = {
   hono: ["Hono", "bun"],

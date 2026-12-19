@@ -3,6 +3,7 @@ import {
   isAlchemyDeployTarget,
   usesAlchemyManagedDatabase,
   usesTursoDevServer,
+  webFrontends,
   type ProjectConfig,
 } from "@better-t-stack/types";
 
@@ -136,17 +137,13 @@ function hasNativeFrontend(frontend: ProjectConfig["frontend"]): boolean {
 }
 
 function hasWebFrontend(frontend: ProjectConfig["frontend"]): boolean {
+  return frontend.some((value) => webFrontends.some((web) => web === value));
+}
+
+// React web apps share packages/ui.
+function hasReactWebFrontend(frontend: ProjectConfig["frontend"]): boolean {
   return frontend.some((value) =>
-    [
-      "tanstack-router",
-      "react-router",
-      "tanstack-start",
-      "next",
-      "svelte",
-      "nuxt",
-      "solid",
-      "astro",
-    ].includes(value),
+    ["tanstack-router", "react-router", "tanstack-start", "next", "void"].includes(value),
   );
 }
 
@@ -180,9 +177,7 @@ function generateReadmeContent(options: ProjectConfig): string {
   const isConvex = backend === "convex";
   const hasReactRouter = frontend.includes("react-router");
   const hasNative = hasNativeFrontend(frontend);
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const hasSvelte = frontend.includes("svelte");
   const hasAstro = frontend.includes("astro");
   const packageManagerRunCmd = `${packageManager} run`;
@@ -250,19 +245,8 @@ ${packageManagerRunCmd} dev
 \`\`\`
 
 ${generateRunningInstructions(frontend, backend, webPort, hasNative, isConvex)}
-${generateReactUiSection(hasReactWeb, projectName)}
-## Environment Configuration
-
-Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
-
-Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
-
-${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto-load` in its Node/Bun deployment process. Worker code reads native bindings; web clients use the framework's public env API through `src/env.public.ts` where needed. Alchemy supplies resource URLs and managed database credentials. In-Worker Varlock protections are deferred until an official Alchemy integration is available; see [the non-Wrangler deployment guidance](https://varlock.dev/integrations/cloudflare/#non-wrangler-deploy-tools-alchemy-sst-pulumi).\n" : ""}
-
-Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
-
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
-
+${generateReactUiSection(hasReactWeb, projectName, !frontend.includes("void"))}
+${generateEnvironmentSection(options)}
 ${
   addons.includes("pwa") && hasReactRouter
     ? "\n## PWA Support with React Router\n\nVerify PWA behavior with a production build on HTTPS or localhost. Offline navigation shows a precached fallback page; server-rendered pages require a connection. Authenticated HTML and API responses are not runtime-cached.\n"
@@ -293,6 +277,42 @@ ${generateScriptsList(packageManagerRunCmd, options, hasNative)}
 `;
 }
 
+function generateEnvironmentSection(config: ProjectConfig): string {
+  const { frontend, packageManager, webDeploy, serverDeploy } = config;
+  const packageManagerRunCmd = `${packageManager} run`;
+  if (frontend.includes("void")) {
+    return `## Environment Configuration
+
+Void reads local values from \`apps/web/.env\`. Add an \`apps/web/env.ts\` schema to declare variables, and read them with \`import { env } from "void/env"\`. See [Void's environment guide](https://void.cloud/guide/env-vars).
+
+## Deployment
+
+Void infers the database, auth and other Cloudflare resources from your imports and provisions them on deploy:
+
+\`\`\`bash
+cd apps/web
+${packageManagerRunCmd} deploy
+\`\`\`
+
+See [Void's deployment guide](https://void.cloud/guide/deployment) to connect a Cloudflare account first.
+`;
+  }
+  const hasSvelte = frontend.includes("svelte");
+  return `## Environment Configuration
+
+Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+
+Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
+
+${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto-load` in its Node/Bun deployment process. Worker code reads native bindings; web clients use the framework's public env API through `src/env.public.ts` where needed. Alchemy supplies resource URLs and managed database credentials. In-Worker Varlock protections are deferred until an official Alchemy integration is available; see [the non-Wrangler deployment guidance](https://varlock.dev/integrations/cloudflare/#non-wrangler-deploy-tools-alchemy-sst-pulumi).\n" : ""}
+
+Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
+
+Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+
+`;
+}
+
 function hasOwnKey<T extends object>(object: T, key: PropertyKey): key is keyof T {
   return Object.hasOwn(object, key);
 }
@@ -314,6 +334,7 @@ function generateStackDescription(
     nuxt: "Nuxt",
     solid: "Solid",
     astro: "Astro",
+    void: "React, Void",
     "native-bare": "React Native, Expo",
     "native-uniwind": "React Native, Expo",
     "native-unistyles": "React Native, Expo",
@@ -371,7 +392,12 @@ function generateRunningInstructions(
   return instructions.join("\n");
 }
 
-function generateReactUiSection(hasReactWeb: boolean, projectName: string): string {
+function generateReactUiSection(
+  hasReactWeb: boolean,
+  projectName: string,
+  // Void keeps tsconfig paths for its generated types, so apps/web has no shadcn aliases.
+  hasAppShadcnConfig: boolean,
+): string {
   if (!hasReactWeb) return "";
 
   return `
@@ -381,7 +407,7 @@ React web apps in this stack share shadcn/ui primitives through \`packages/ui\`.
 
 - Change design tokens and global styles in \`packages/ui/src/styles/globals.css\`
 - Update shared primitives in \`packages/ui/src/components/*\`
-- Adjust shadcn aliases or style config in \`packages/ui/components.json\` and \`apps/web/components.json\`
+- Adjust shadcn aliases or style config in \`packages/ui/components.json\`${hasAppShadcnConfig ? " and `apps/web/components.json`" : ""}
 
 ### Add more shared components
 
@@ -396,11 +422,15 @@ Import shared components like this:
 \`\`\`tsx
 import { Button } from "@${projectName}/ui/components/button"
 \`\`\`
-
+${
+  hasAppShadcnConfig
+    ? `
 ### Add app-specific blocks
 
 If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from \`apps/web\`.
-`;
+`
+    : ""
+}`;
 }
 
 function generateProjectStructure(config: ProjectConfig): string {
@@ -409,9 +439,7 @@ function generateProjectStructure(config: ProjectConfig): string {
   const structure: string[] = [`${projectName}/`, "├── apps/"];
   const hasAppWebFrontend = hasWebFrontend(frontend);
   const isBackendSelf = backend === "self";
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const hasNative = hasNativeFrontend(frontend);
   const hasDbPackage = !isConvex && database !== "none" && orm !== "none";
 
@@ -425,6 +453,7 @@ function generateProjectStructure(config: ProjectConfig): string {
       nuxt: "Nuxt",
       solid: "Solid",
       astro: "Astro",
+      void: "React + Void",
     } satisfies Record<string, string>;
     let frontendType = "";
     for (const selectedFrontend of frontend) {
@@ -501,9 +530,7 @@ function generateFeaturesList(
   const isConvex = backend === "convex";
   const hasNative = hasNativeFrontend(frontend);
   const hasAppWebFrontend = hasWebFrontend(frontend);
-  const hasReactWeb = frontend.some((f) =>
-    ["tanstack-router", "react-router", "tanstack-start", "next"].includes(f),
-  );
+  const hasReactWeb = hasReactWebFrontend(frontend);
   const usesTailwind = hasAppWebFrontend || frontend.includes("native-uniwind");
 
   const features = ["- **TypeScript** - For type safety and improved developer experience"];
@@ -517,6 +544,7 @@ function generateFeaturesList(
     nuxt: "- **Nuxt** - The Intuitive Vue Framework",
     solid: "- **Solid** - Solid application with file-based routing and SSR",
     astro: "- **Astro** - The web framework for content-driven websites",
+    void: "- **Void** - Vite full-stack framework that infers and deploys Cloudflare resources",
   } satisfies Record<string, string>;
 
   for (const fe of frontend) {
