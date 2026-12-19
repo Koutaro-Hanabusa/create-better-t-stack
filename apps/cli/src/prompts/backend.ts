@@ -11,6 +11,7 @@ const FULLSTACK_FRONTENDS: readonly Frontend[] = [
   "svelte",
   "solid",
   "astro",
+  "void",
 ] as const;
 
 export async function getBackendFrameworkChoice(
