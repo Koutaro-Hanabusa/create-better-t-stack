@@ -211,6 +211,8 @@ export function processVarlock(
   templates: TemplateData,
   config: ProjectConfig,
 ): void {
+  // Void validates its own env.ts schema through void/env.
+  if (config.frontend.includes("void")) return;
   const server = config.backend === "self" ? "apps/web" : "apps/server";
   const commands: string[] = [];
   const allKeys = new Set([

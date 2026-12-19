@@ -8,6 +8,7 @@ import {
   supportsRuntimeBackend,
   supportsServerDeployRuntime,
   getBackendDisabledOptions,
+  getVoidStackIssue,
 } from "@better-t-stack/types";
 import { Result } from "better-result";
 
@@ -422,12 +423,18 @@ export function validateApiConstraints(
   return Result.ok(undefined);
 }
 
+function validateVoidConstraints(config: Partial<ProjectConfig>): ValidationResult {
+  const issue = getVoidStackIssue(config);
+  return issue ? validationErr(issue) : Result.ok(undefined);
+}
+
 export function validateFullConfig(
   config: Partial<ProjectConfig>,
   providedFlags: Set<string>,
   options: CLIInput,
 ): ValidationResult {
   return Result.gen(function* () {
+    yield* validateVoidConstraints(config);
     yield* validateDatabaseOrmAuth(config, providedFlags);
     yield* validateDatabaseSetup(config, providedFlags);
     yield* validateDatabaseProvisioningMode(config);
@@ -507,6 +514,7 @@ export function validateFullConfig(
 
 export function validateConfigForProgrammaticUse(config: Partial<ProjectConfig>): ValidationResult {
   return Result.gen(function* () {
+    yield* validateVoidConstraints(config);
     yield* validateDatabaseOrmAuth(config);
 
     if (config.frontend && config.frontend.length > 0) {

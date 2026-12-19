@@ -6,7 +6,7 @@ The schema is the source of truth: `bts_get_schema`, or `npx create-better-t-sta
 
 | Field                       | Values                                                                                                                                                                                          |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frontend` (array)          | `tanstack-router`, `react-router`, `tanstack-start`, `next`, `nuxt`, `svelte`, `solid`, `astro`, `native-bare`, `native-uniwind`, `native-unistyles`, `none`                                    |
+| `frontend` (array)          | `tanstack-router`, `react-router`, `tanstack-start`, `next`, `nuxt`, `svelte`, `solid`, `astro`, `void`, `native-bare`, `native-uniwind`, `native-unistyles`, `none`                            |
 | `backend`                   | `hono`, `express`, `fastify`, `elysia`, `convex`, `self`, `none`                                                                                                                                |
 | `runtime`                   | `bun`, `node`, `workers`, `none`                                                                                                                                                                |
 | `api`                       | `trpc`, `orpc`, `none`                                                                                                                                                                          |
@@ -30,7 +30,8 @@ The schema is the source of truth: `bts_get_schema`, or `npx create-better-t-sta
 - `mongodb` works with `mongoose` or `prisma`, not `drizzle`.
 - `runtime: workers` needs `backend: hono` and `serverDeploy: cloudflare`.
 - `backend: convex` needs `database: none`. Convex is the data layer.
-- `backend: self` means the web framework serves the API. It works with `next`, `tanstack-start`, `nuxt`, `svelte`, `solid` and `astro`.
+- `backend: self` means the web framework serves the API. It works with `next`, `tanstack-start`, `nuxt`, `svelte`, `solid`, `astro` and `void`.
+- `frontend: void` needs `backend: self` and `none` for runtime, api, database, orm, dbSetup, auth, payments, examples, webDeploy and serverDeploy. Void infers its database and auth from imports and deploys itself.
 - Pick at most one web frontend. One native frontend can sit next to it.
 - `turborepo`, `nx` and `vite-plus` are task runners. Pick at most one.
 - `axiom` can only be chosen at creation, never added later.

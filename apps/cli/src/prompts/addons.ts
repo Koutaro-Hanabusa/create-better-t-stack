@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG } from "../constants";
+import { getDefaultConfigFor } from "../constants";
 import {
   type Addons,
   AddonsSchema,
@@ -205,10 +205,11 @@ export async function getAddonsChoice(
 
   sortAndPruneGroupedOptions(groupedOptions);
 
-  const initialValues = (previousValue ?? DEFAULT_CONFIG.addons).filter((addonValue) =>
-    Object.values(groupedOptions).some((options) =>
-      options.some((opt) => opt.value === addonValue),
-    ),
+  const initialValues = (previousValue ?? getDefaultConfigFor(frontendsArray).addons).filter(
+    (addonValue) =>
+      Object.values(groupedOptions).some((options) =>
+        options.some((opt) => opt.value === addonValue),
+      ),
   );
 
   const response = await navigableGroupMultiselect<Addons>({

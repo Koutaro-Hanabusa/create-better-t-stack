@@ -45,9 +45,47 @@ export const FULLSTACK_FRONTENDS = [
   "svelte",
   "solid",
   "astro",
+  "void",
 ] as const satisfies readonly Frontend[];
 
 export type FullstackFrontend = (typeof FULLSTACK_FRONTENDS)[number];
+
+// Void serves its own routes and deploys itself, and infers its database and Better Auth
+// from imports, so every layer Better-T-Stack would otherwise add is fixed.
+export const VOID_FIXED_OPTIONS = {
+  backend: "self",
+  runtime: "none",
+  api: "none",
+  database: "none",
+  orm: "none",
+  dbSetup: "none",
+  auth: "none",
+  payments: "none",
+  webDeploy: "none",
+  serverDeploy: "none",
+} as const satisfies Partial<ProjectConfig>;
+
+// Void's own scaffold runs on Vite+.
+export const VOID_DEFAULT_ADDONS = ["vite-plus"] as const satisfies readonly Addons[];
+
+export function getVoidStackIssue(
+  config: Partial<Pick<ProjectConfig, keyof typeof VOID_FIXED_OPTIONS | "frontend" | "examples">>,
+): string | undefined {
+  if (!config.frontend?.includes("void")) return undefined;
+  if (config.frontend.some((frontend) => frontend.startsWith("native-"))) {
+    return "The Void frontend cannot be combined with a native frontend yet.";
+  }
+  for (const [key, fixed] of Object.entries(VOID_FIXED_OPTIONS)) {
+    const value = config[key as keyof typeof VOID_FIXED_OPTIONS];
+    if (value === undefined || value === fixed) continue;
+    const flag = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    return `The Void frontend manages its own ${flag}. Use '--${flag} ${fixed}'.`;
+  }
+  if (config.examples?.some((example) => example !== "none")) {
+    return "The Void frontend does not support examples yet. Use '--examples none'.";
+  }
+  return undefined;
+}
 
 export const SERVER_BACKENDS: readonly Backend[] = ["hono", "express", "fastify", "elysia"];
 const EVLOG_FULLSTACK_FRONTENDS: readonly Frontend[] = [
@@ -62,7 +100,7 @@ export const CLERK_INCOMPATIBLE_FRONTENDS = CONVEX_BETTER_AUTH_INCOMPATIBLE_FRON
 export const CLERK_SUPPORTED_FRONTENDS = CONVEX_BETTER_AUTH_SUPPORTED_FRONTENDS;
 export const TRPC_INCOMPATIBLE_FRONTENDS = ["nuxt", "svelte", "solid", "astro"] as const;
 export const CONVEX_INCOMPATIBLE_FRONTENDS = ["solid", "astro"] as const;
-export const AI_INCOMPATIBLE_FRONTENDS = ["solid", "astro"] as const;
+export const AI_INCOMPATIBLE_FRONTENDS = ["solid", "astro", "void"] as const;
 export const CONVEX_AI_INCOMPATIBLE_FRONTENDS = ["solid", "astro", "svelte", "nuxt"] as const;
 export const DESKTOP_STATIC_EXPORT_FRONTENDS: readonly Frontend[] = [
   "next",
