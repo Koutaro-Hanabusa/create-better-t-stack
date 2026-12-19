@@ -30,6 +30,7 @@ export const FrontendSchema = z
     "svelte",
     "solid",
     "astro",
+    "void",
     "none",
   ])
   .describe("Frontend framework");
