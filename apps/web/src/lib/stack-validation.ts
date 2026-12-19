@@ -92,6 +92,7 @@ function getAddonIssue(stack: StackState, addon: StackState["addons"][number]) {
 }
 
 const VOID_STACK = { ...VOID_FIXED_OPTIONS, backend: "self-void" } as const;
+const VOID_UNSUPPORTED = ["nativeFrontend", "examples"] as const;
 
 export const getCategoryDisplayName = (categoryKey: string): string => {
   const result = categoryKey.replace(/([A-Z])/g, " $1");
@@ -132,7 +133,7 @@ export const analyzeStackCompatibility = (stack: StackState): CompatibilityResul
         message: `${getCategoryDisplayName(key)} set to '${value}' (managed by Void)`,
       });
     }
-    for (const key of ["nativeFrontend", "examples"] as const) {
+    for (const key of VOID_UNSUPPORTED) {
       if (nextStack[key].every((value) => value === "none")) continue;
       nextStack[key] = ["none"];
       changed = true;
@@ -521,7 +522,7 @@ export const getDisabledReason = (
     if (fixed !== undefined && optionId !== fixed) {
       return `Void manages its own ${getCategoryDisplayName(category).toLowerCase()}`;
     }
-    if ((category === "nativeFrontend" || category === "examples") && optionId !== "none") {
+    if (VOID_UNSUPPORTED.some((key) => key === category) && optionId !== "none") {
       return "Not supported with Void yet";
     }
   }
