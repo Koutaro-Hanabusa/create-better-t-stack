@@ -94,6 +94,14 @@ export const TECH_OPTIONS: TechOptions = {
       default: false,
     },
     {
+      id: "void",
+      name: "Void",
+      description: "Vite full-stack framework that deploys to Cloudflare Workers",
+      icon: "",
+      color: "from-neutral-700 to-black",
+      default: false,
+    },
+    {
       id: "none",
       name: "No Web Frontend",
       description: "No web-based frontend",
@@ -248,6 +256,13 @@ export const TECH_OPTIONS: TechOptions = {
       description: "Use Astro's built-in API routes",
       icon: `${ICON_BASE_URL}/astro.svg`,
       color: "from-purple-500 to-orange-500",
+    },
+    {
+      id: "self-void",
+      name: "Fullstack Void",
+      description: "Use Void's built-in server routes",
+      icon: "",
+      color: "from-neutral-700 to-black",
     },
     {
       id: "none",
