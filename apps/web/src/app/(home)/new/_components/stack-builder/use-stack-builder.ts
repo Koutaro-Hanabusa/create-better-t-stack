@@ -1,4 +1,4 @@
-import { TASK_RUNNER_ADDONS, VOID_DEFAULT_ADDONS } from "@better-t-stack/types";
+import { VOID_DEFAULT_ADDONS } from "@better-t-stack/types";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -94,9 +94,11 @@ export function getTechSelectionUpdate(
   if (choice.webFrontend) {
     const webFrontend = toggleSingle(effectiveStack.webFrontend, choice.webFrontend[0]);
     if (!webFrontend.includes("void")) return { webFrontend };
-    // Void's own scaffold runs on Vite+, so it replaces the selected task runner.
-    const addons = effectiveStack.addons.filter((addon) => !TASK_RUNNER_ADDONS.includes(addon));
-    return { webFrontend, addons: sanitizeAddons([...addons, ...VOID_DEFAULT_ADDONS]).sort() };
+    // Void's own scaffold runs on Vite+; sanitizeAddons drops the task runner it replaces.
+    return {
+      webFrontend,
+      addons: sanitizeAddons([...effectiveStack.addons, ...VOID_DEFAULT_ADDONS]).sort(),
+    };
   }
   if (choice.nativeFrontend)
     return {
