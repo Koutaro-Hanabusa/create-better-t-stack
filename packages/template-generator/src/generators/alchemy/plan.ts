@@ -7,7 +7,8 @@ import {
   type WebFrontend,
 } from "@better-t-stack/types";
 
-export type DeployedWebFramework = Exclude<WebFrontend, "none">;
+// Void deploys itself, so Alchemy never plans it.
+export type DeployedWebFramework = Exclude<WebFrontend, "none" | "void">;
 
 export type ManagedDatabasePlan =
   | { kind: "none" }

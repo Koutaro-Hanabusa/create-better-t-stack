@@ -1,0 +1,11 @@
+import tailwindcss from "@tailwindcss/vite";
+import { voidReact } from "@void/react/plugin";
+import { voidPlugin } from "void";
+import { defineConfig } from "{{#if (includes addons "vite-plus")}}vite-plus{{else}}vite{{/if}}";
+
+export default defineConfig({
+  server: {
+    port: 3001,
+  },
+  plugins: [voidPlugin(), voidReact(), tailwindcss()],
+});

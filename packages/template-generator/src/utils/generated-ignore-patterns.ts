@@ -22,6 +22,7 @@ const FRONTEND_GENERATED_PATTERNS = {
   svelte: ["apps/web/.svelte-kit/**", "apps/web/build/**", "apps/web/.output/**"],
   solid: ["apps/web/dist/**", "apps/web/.output/**"],
   astro: ["apps/web/dist/**", "apps/web/.astro/**"],
+  void: ["apps/web/dist/**", "apps/web/.void/**"],
   "native-bare": NATIVE_GENERATED_PATTERNS,
   "native-uniwind": NATIVE_GENERATED_PATTERNS,
   "native-unistyles": NATIVE_GENERATED_PATTERNS,
