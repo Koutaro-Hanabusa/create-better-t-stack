@@ -246,37 +246,7 @@ ${packageManagerRunCmd} dev
 
 ${generateRunningInstructions(frontend, backend, webPort, hasNative, isConvex)}
 ${generateReactUiSection(hasReactWeb, projectName, !frontend.includes("void"))}
-${
-  frontend.includes("void")
-    ? `## Environment Configuration
-
-Void reads local values from \`apps/web/.env\`. Add an \`apps/web/env.ts\` schema to declare variables, and read them with \`import { env } from "void/env"\`. See [Void's environment guide](https://void.cloud/guide/env-vars).
-
-## Deployment
-
-Void infers the database, auth and other Cloudflare resources from your imports and provisions them on deploy:
-
-\`\`\`bash
-cd apps/web
-${packageManagerRunCmd} deploy
-\`\`\`
-
-See [Void's deployment guide](https://void.cloud/guide/deployment) to connect a Cloudflare account first.
-`
-    : `## Environment Configuration
-
-Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
-
-Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
-
-${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto-load` in its Node/Bun deployment process. Worker code reads native bindings; web clients use the framework's public env API through `src/env.public.ts` where needed. Alchemy supplies resource URLs and managed database credentials. In-Worker Varlock protections are deferred until an official Alchemy integration is available; see [the non-Wrangler deployment guidance](https://varlock.dev/integrations/cloudflare/#non-wrangler-deploy-tools-alchemy-sst-pulumi).\n" : ""}
-
-Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
-
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
-
-`
-}
+${generateEnvironmentSection(options)}
 ${
   addons.includes("pwa") && hasReactRouter
     ? "\n## PWA Support with React Router\n\nVerify PWA behavior with a production build on HTTPS or localhost. Offline navigation shows a precached fallback page; server-rendered pages require a connection. Authenticated HTML and API responses are not runtime-cached.\n"
@@ -304,6 +274,42 @@ ${generateProjectStructure(options)}
 ## Available Scripts
 
 ${generateScriptsList(packageManagerRunCmd, options, hasNative)}
+`;
+}
+
+function generateEnvironmentSection(config: ProjectConfig): string {
+  const { frontend, packageManager, webDeploy, serverDeploy } = config;
+  const packageManagerRunCmd = `${packageManager} run`;
+  if (frontend.includes("void")) {
+    return `## Environment Configuration
+
+Void reads local values from \`apps/web/.env\`. Add an \`apps/web/env.ts\` schema to declare variables, and read them with \`import { env } from "void/env"\`. See [Void's environment guide](https://void.cloud/guide/env-vars).
+
+## Deployment
+
+Void infers the database, auth and other Cloudflare resources from your imports and provisions them on deploy:
+
+\`\`\`bash
+cd apps/web
+${packageManagerRunCmd} deploy
+\`\`\`
+
+See [Void's deployment guide](https://void.cloud/guide/deployment) to connect a Cloudflare account first.
+`;
+  }
+  const hasSvelte = frontend.includes("svelte");
+  return `## Environment Configuration
+
+Each app owns its environment schema in \`.env.schema\`. Varlock generates \`src/env.ts\`${hasSvelte ? " (`src/env.generated.ts` for SvelteKit)" : ""} during installation. Run \`${packageManagerRunCmd} env:generate\` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+
+Import the generated \`ENV\` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
+
+${webDeploy === "cloudflare" || serverDeploy === "cloudflare" ? "For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto-load` in its Node/Bun deployment process. Worker code reads native bindings; web clients use the framework's public env API through `src/env.public.ts` where needed. Alchemy supplies resource URLs and managed database credentials. In-Worker Varlock protections are deferred until an official Alchemy integration is available; see [the non-Wrangler deployment guidance](https://varlock.dev/integrations/cloudflare/#non-wrangler-deploy-tools-alchemy-sst-pulumi).\n" : ""}
+
+Bun's automatic env loading is disabled in \`bunfig.toml\`. ${serverDeploy === "prisma" ? "Local server scripts use `varlock run`. During deployment, Varlock validates the infrastructure inputs and Prisma Compute supplies the server environment." : "The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema."}
+
+Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. \`env:generate\` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+
 `;
 }
 
